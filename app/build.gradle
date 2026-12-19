@@ -10,8 +10,3 @@ android {
         versionName '1.0-redesign-direct'
     }
 }
-dependencies {
-    // Build-only signature for the original LauncherActivity. It is not packaged:
-    // the real implementation remains in classes.dex of the user's original APK.
-    compileOnly files('libs/original-launcher-stub.jar')
-}
