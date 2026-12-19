@@ -42,7 +42,7 @@ jobs:
           import re, zipfile
           apk = 'app/build/outputs/apk/debug/app-debug.apk'
           with zipfile.ZipFile(apk) as z:
-              dexes = [n for n in z.namelist() if re.fullmatch(r'classes(?:[2-9][0-9]*)?\\.dex', n)]
+              dexes = [n for n in z.namelist() if re.fullmatch(r'classes(?:[2-9][0-9]*)?\.dex', n)]
               print('DEX entries:', dexes)
               selected = None
               for name in dexes:
