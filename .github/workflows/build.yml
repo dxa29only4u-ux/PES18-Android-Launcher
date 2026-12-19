@@ -1,7 +1,7 @@
-name: Build PES 2018 launcher DEX
+name: Build direct launcher DEX
 on:
   push:
-    branches: [main]
+    branches: [direct-launcher-ui]
   workflow_dispatch:
 jobs:
   build:
@@ -18,6 +18,22 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Compile against the original LauncherActivity signature
+        run: |
+          mkdir -p /tmp/pes18-stub/src/com/pes2018/port /tmp/pes18-stub/classes app/libs
+          cat > /tmp/pes18-stub/src/com/pes2018/port/LauncherActivity.java <<'JAVA'
+          package com.pes2018.port;
+          public class LauncherActivity extends android.app.Activity {
+              @Override protected void onCreate(android.os.Bundle state) { super.onCreate(state); }
+              @Override protected void onResume() { super.onResume(); }
+              @Override protected void onPause() { super.onPause(); }
+          }
+          JAVA
+          javac -source 8 -target 8 \
+            -classpath "$ANDROID_HOME/platforms/android-35/android.jar" \
+            -d /tmp/pes18-stub/classes \
+            /tmp/pes18-stub/src/com/pes2018/port/LauncherActivity.java
+          jar cf app/libs/original-launcher-stub.jar -C /tmp/pes18-stub/classes .
       - run: gradle :app:assembleDebug --stacktrace
       - name: Extract launcher DEX for embedding
         run: |
@@ -26,7 +42,7 @@ jobs:
           import re, zipfile
           apk = 'app/build/outputs/apk/debug/app-debug.apk'
           with zipfile.ZipFile(apk) as z:
-              dexes = [n for n in z.namelist() if re.fullmatch(r'classes(?:[2-9][0-9]*)?\.dex', n)]
+              dexes = [n for n in z.namelist() if re.fullmatch(r'classes(?:[2-9][0-9]*)?\\.dex', n)]
               print('DEX entries:', dexes)
               selected = None
               for name in dexes:
@@ -42,6 +58,6 @@ jobs:
           test "$(head -c 4 build/embedded/launcher.dex)" = "dex"
       - uses: actions/upload-artifact@v4
         with:
-          name: PES18-Launcher-dex
+          name: PES18-Direct-Launcher-Dex
           path: build/embedded/launcher.dex
           if-no-files-found: error
