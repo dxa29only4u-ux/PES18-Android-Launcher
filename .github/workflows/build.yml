@@ -14,28 +14,13 @@ jobs:
           java-version: '17'
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          packages: 'platforms;android-35 build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Compile against the original LauncherActivity signature
-        run: |
-          mkdir -p /tmp/pes18-stub/src/com/pes2018/port /tmp/pes18-stub/classes app/libs
-          cat > /tmp/pes18-stub/src/com/pes2018/port/LauncherActivity.java <<'JAVA'
-          package com.pes2018.port;
-          public class LauncherActivity extends android.app.Activity {
-              @Override protected void onCreate(android.os.Bundle state) { super.onCreate(state); }
-              @Override protected void onResume() { super.onResume(); }
-              @Override protected void onPause() { super.onPause(); }
-          }
-          JAVA
-          javac -source 8 -target 8 \
-            -classpath "$ANDROID_HOME/platforms/android-35/android.jar" \
-            -d /tmp/pes18-stub/classes \
-            /tmp/pes18-stub/src/com/pes2018/port/LauncherActivity.java
-          jar cf app/libs/original-launcher-stub.jar -C /tmp/pes18-stub/classes .
-      - run: gradle :app:assembleDebug --stacktrace
-      - name: Extract launcher DEX for embedding
+      - name: Build launcher classes
+        run: gradle :app:assembleDebug --stacktrace
+      - name: Extract launcher DEX
         run: |
           mkdir -p build/embedded
           python3 - <<'PY'
@@ -43,15 +28,14 @@ jobs:
           apk = 'app/build/outputs/apk/debug/app-debug.apk'
           with zipfile.ZipFile(apk) as z:
               dexes = [n for n in z.namelist() if re.fullmatch(r'classes(?:[2-9][0-9]*)?\.dex', n)]
-              print('DEX entries:', dexes)
               selected = None
               for name in dexes:
                   data = z.read(name)
-                  print(name, len(data), 'MainActivity=', b'MainActivity' in data)
+                  print(name, len(data), 'MainActivity=', b'Lcom/pes2018/port/MainActivity;' in data)
                   if b'Lcom/pes2018/port/MainActivity;' in data:
                       selected = data
               if selected is None:
-                  raise SystemExit('MainActivity class not found in compiled DEX')
+                  raise SystemExit('MainActivity class not found')
               open('build/embedded/launcher.dex', 'wb').write(selected)
           PY
           test -s build/embedded/launcher.dex
