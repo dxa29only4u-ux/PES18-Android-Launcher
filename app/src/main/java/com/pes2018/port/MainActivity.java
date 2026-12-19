@@ -19,7 +19,7 @@ import android.widget.Toast;
  * lifecycle. Its original content view is retained and can be restored for
  * the existing game-start/download/settings flow.
  */
-public class MainActivity extends LauncherActivity {
+public class MainActivity extends android.app.Activity {
     private static final int BG = 0xFF0A101B;
     private static final int PANEL = 0xFF131F2E;
     private static final int PANEL_ALT = 0xFF1A293A;
@@ -28,21 +28,13 @@ public class MainActivity extends LauncherActivity {
     private static final int ACCENT = 0xFF32D2C8;
     private static final int ACCENT_DARK = 0xFF123F45;
 
-    private View originalLauncherView;
     private View redesignedRoot;
     private LinearLayout content;
     private String page = "HOME";
-    private boolean showingOriginal = false;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-
-        FrameLayout frame = findViewById(android.R.id.content);
-        if (frame != null && frame.getChildCount() > 0) {
-            originalLauncherView = frame.getChildAt(0);
-        }
-
         getWindow().getDecorView().setSystemUiVisibility(
                 View.SYSTEM_UI_FLAG_FULLSCREEN
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
@@ -50,31 +42,15 @@ public class MainActivity extends LauncherActivity {
                 | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                 | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
                 | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-
         redesignedRoot = createRoot();
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (!showingOriginal && redesignedRoot != null) {
-            setContentView(redesignedRoot);
-        }
-    }
-
-    @Override
-    protected void onPause() {
-        // Let the original LauncherActivity lifecycle see its own view tree.
-        if (!showingOriginal && originalLauncherView != null) {
-            setContentView(originalLauncherView);
-        }
-        super.onPause();
+        setContentView(redesignedRoot);
     }
 
     @Override
     public void onBackPressed() {
-        if (showingOriginal) {
-            showingOriginal = false;
+        if (!"HOME".equals(page)) {
+            page = "HOME";
+            redesignedRoot = createRoot();
             setContentView(redesignedRoot);
             return;
         }
@@ -283,12 +259,7 @@ public class MainActivity extends LauncherActivity {
     }
 
     private void showOriginalLauncher() {
-        if (originalLauncherView == null) {
-            Toast.makeText(this, "Original launcher view was not captured", Toast.LENGTH_LONG).show();
-            return;
-        }
-        showingOriginal = true;
-        setContentView(originalLauncherView);
+        openOriginal("com.pes2018.port.LauncherActivity");
     }
 
     private void openOriginal(String className) {
