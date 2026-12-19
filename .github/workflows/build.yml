@@ -22,7 +22,22 @@ jobs:
       - name: Extract launcher DEX for embedding
         run: |
           mkdir -p build/embedded
-          unzip -p app/build/outputs/apk/debug/app-debug.apk classes.dex > build/embedded/launcher.dex
+          python3 - <<'PY'
+          import re, zipfile
+          apk = 'app/build/outputs/apk/debug/app-debug.apk'
+          with zipfile.ZipFile(apk) as z:
+              dexes = [n for n in z.namelist() if re.fullmatch(r'classes(?:[2-9][0-9]*)?\\.dex', n)]
+              print('DEX entries:', dexes)
+              selected = None
+              for name in dexes:
+                  data = z.read(name)
+                  print(name, len(data), 'MainActivity=', b'MainActivity' in data)
+                  if b'Lcom/pes2018/port/MainActivity;' in data:
+                      selected = data
+              if selected is None:
+                  raise SystemExit('MainActivity class not found in compiled DEX')
+              open('build/embedded/launcher.dex', 'wb').write(selected)
+          PY
           test -s build/embedded/launcher.dex
           test "$(head -c 4 build/embedded/launcher.dex)" = "dex"
       - uses: actions/upload-artifact@v4
