@@ -1,6 +1,12 @@
 plugins { id 'com.android.application' }
 android {
- namespace 'com.pes18.launcher'
- compileSdk 35
- defaultConfig { applicationId 'com.pes18.launcher'; minSdk 26; targetSdk 32; versionCode 1; versionName '0.1.0' }
+    namespace 'com.pes2018.port'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.pes2018.port'
+        minSdk 28
+        targetSdk 35
+        versionCode 1
+        versionName '1.0-redesign'
+    }
 }
